@@ -1,0 +1,22 @@
+# Go
+*.exe
+*.test
+*.out
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Atlas local files
+*.db
+
+# Temporary/build folders
+build/
+dist/
+node_modules/
+.venv/
+venv/

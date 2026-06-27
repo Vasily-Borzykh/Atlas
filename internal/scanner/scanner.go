@@ -1,0 +1,78 @@
+package scanner
+
+import (
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+var ignoreDirs = []string{
+	".git",
+	"node_modules",
+	".venv",
+	"venv",
+	"build",
+	"dist",
+}
+
+type FileInfo struct {
+	Path       string
+	Extension  string
+	Size       int64
+	ModifiedAt time.Time
+}
+
+func Scan(rootPath string) ([]FileInfo, error) {
+	info, err := os.Stat(rootPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if !info.IsDir() {
+		return nil, fmt.Errorf("not a directory: %s", rootPath)
+	}
+	files := make([]FileInfo, 0)
+	err = filepath.WalkDir(rootPath, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if d.IsDir() {
+			if skipDir(d.Name()) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+
+		file := FileInfo{
+			Path:       path,
+			Extension:  filepath.Ext(path),
+			Size:       info.Size(),
+			ModifiedAt: info.ModTime(),
+		}
+		files = append(files, file)
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return files, nil
+}
+
+func skipDir(name string) bool {
+	for _, item := range ignoreDirs {
+		if name == item {
+			return true
+		}
+	}
+	return false
+}
