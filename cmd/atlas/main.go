@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/Vasily-Borzykh/atlas/internal/scanner"
+	"github.com/Vasily-Borzykh/atlas/internal/storage"
 )
 
 func main() {
@@ -25,14 +26,55 @@ func main() {
 
 		projectPath := os.Args[2]
 
+		fmt.Println("Indexing project:", projectPath)
+
+		fmt.Println("Opening db...")
+
+		db, err := storage.Open("atlas.db")
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
+		defer db.Close()
+
+		err = storage.Init(db)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
+		fmt.Println("Scanning files...")
+
 		files, err := scanner.Scan(projectPath)
 		if err != nil {
 			fmt.Println("Error:", err)
 			return
 		}
 
-		fmt.Println("Indexing project:", projectPath)
+		err = storage.ClearFiles(db)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
 		fmt.Println("Files found:", len(files))
+
+		err = storage.SaveFiles(db, files)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
+		fmt.Println("Files saved:", len(files))
+
+		totalFiles, err := storage.CountFiles(db)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
+		fmt.Println("Files in database:", totalFiles)
 
 	default:
 		fmt.Println("Unknown command:", command)
