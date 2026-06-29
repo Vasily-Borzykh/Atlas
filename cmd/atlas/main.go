@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"os"
 
@@ -28,21 +29,12 @@ func main() {
 
 		fmt.Println("Indexing project:", projectPath)
 
-		fmt.Println("Opening db...")
-
-		db, err := storage.Open("atlas.db")
+		db, err := openStorage()
 		if err != nil {
 			fmt.Println("Error:", err)
 			return
 		}
-
 		defer db.Close()
-
-		err = storage.Init(db)
-		if err != nil {
-			fmt.Println("Error:", err)
-			return
-		}
 
 		fmt.Println("Scanning files...")
 
@@ -83,20 +75,12 @@ func main() {
 			return
 		}
 
-		fmt.Println("Opening db...")
-
-		db, err := storage.Open("atlas.db")
+		db, err := openStorage()
 		if err != nil {
 			fmt.Println("Error:", err)
 			return
 		}
 		defer db.Close()
-
-		err = storage.Init(db)
-		if err != nil {
-			fmt.Println("Error:", err)
-			return
-		}
 
 		query := os.Args[2]
 		fmt.Println("Searching files:", query)
@@ -120,4 +104,22 @@ func main() {
 func printUsage() {
 	fmt.Println("Usage:")
 	fmt.Println("  atlas index <project-path>")
+	fmt.Println("  atlas search <query>")
+}
+
+func openStorage() (*sql.DB, error) {
+	fmt.Println("Opening db...")
+
+	db, err := storage.Open("atlas.db")
+	if err != nil {
+		return nil, err
+	}
+
+	err = storage.Init(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	return db, nil
 }
