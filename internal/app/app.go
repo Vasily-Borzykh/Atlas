@@ -74,3 +74,12 @@ func SearchFiles(dbPath string, query string) ([]domain.FileInfo, error) {
 
 	return storage.SearchFiles(db, query)
 }
+
+func GetStats(dbPath string) (int, error) {
+	db, err := openStorage(dbPath)
+	if err != nil {
+		return 0, err
+	}
+
+	return storage.CountFiles(db)
+}

@@ -63,7 +63,11 @@ func Init(db *sql.DB) error {
 	);
 	`
 	_, err := db.Exec(query)
-	return err
+	if err != nil {
+		return fmt.Errorf("init database: %w", err)
+	}
+
+	return nil
 }
 
 func CountFiles(db *sql.DB) (int, error) {
@@ -72,7 +76,7 @@ func CountFiles(db *sql.DB) (int, error) {
 	var count int
 	err := row.Scan(&count)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("count files: %w", err)
 	}
 	return count, nil
 }
@@ -80,7 +84,11 @@ func CountFiles(db *sql.DB) (int, error) {
 func ClearFiles(db *sql.DB) error {
 	query := `DELETE FROM files;`
 	_, err := db.Exec(query)
-	return err
+	if err != nil {
+		return fmt.Errorf("context: %w", err)
+	}
+
+	return nil
 }
 
 func SearchFiles(db *sql.DB, query string) ([]domain.FileInfo, error) {
@@ -93,7 +101,7 @@ func SearchFiles(db *sql.DB, query string) ([]domain.FileInfo, error) {
 	pattern := "%" + query + "%"
 	rows, err := db.Query(sqlQuery, pattern, pattern)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("query files: %w", err)
 	}
 	defer rows.Close()
 
@@ -110,19 +118,19 @@ func SearchFiles(db *sql.DB, query string) ([]domain.FileInfo, error) {
 			&modifiedAtRaw,
 		)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("scan file row: %w", err)
 		}
 
 		file.ModifiedAt, err = time.Parse(time.RFC3339, modifiedAtRaw)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("parse modified_at for file %q: %w", file.Path, err)
 		}
 
 		files = append(files, file)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("iterate file rows: %w", err)
 	}
 
 	return files, nil

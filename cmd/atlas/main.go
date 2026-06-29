@@ -21,6 +21,8 @@ func main() {
 		handleIndex(os.Args)
 	case "search":
 		handleSearch(os.Args)
+	case "stats":
+		handleStats(os.Args)
 	default:
 		fmt.Println("Unknown command:", command)
 		printUsage()
@@ -83,4 +85,20 @@ func handleSearch(args []string) {
 	for _, file := range foundFiles {
 		fmt.Println("-", file.Path)
 	}
+}
+
+func handleStats(args []string) {
+	if len(args) != 2 {
+		fmt.Println("Error: stats command does not accept arguments")
+		printUsage()
+		return
+	}
+
+	count, err := app.GetStats("atlas.db")
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	fmt.Println("Files in database:", count)
 }
