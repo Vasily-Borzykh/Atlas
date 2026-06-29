@@ -1,6 +1,8 @@
 package app
 
 import (
+	"database/sql"
+
 	"github.com/Vasily-Borzykh/atlas/internal/scanner"
 	"github.com/Vasily-Borzykh/atlas/internal/storage"
 )
@@ -11,17 +13,27 @@ type IndexResult struct {
 	FilesInDatabase int
 }
 
-func IndexProject(dbPath string, projectPath string) (IndexResult, error) {
+func openStorage(dbPath string) (*sql.DB, error) {
 	db, err := storage.Open(dbPath)
+	if err != nil {
+		return nil, err
+	}
+
+	err = storage.Init(db)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	return db, nil
+}
+
+func IndexProject(dbPath string, projectPath string) (IndexResult, error) {
+	db, err := openStorage(dbPath)
 	if err != nil {
 		return IndexResult{}, err
 	}
 	defer db.Close()
-
-	err = storage.Init(db)
-	if err != nil {
-		return IndexResult{}, err
-	}
 
 	files, err := scanner.Scan(projectPath)
 	if err != nil {
@@ -53,16 +65,11 @@ func IndexProject(dbPath string, projectPath string) (IndexResult, error) {
 }
 
 func SearchFiles(dbPath string, query string) ([]scanner.FileInfo, error) {
-	db, err := storage.Open(dbPath)
+	db, err := openStorage(dbPath)
 	if err != nil {
 		return nil, err
 	}
 	defer db.Close()
-
-	err = storage.Init(db)
-	if err != nil {
-		return nil, err
-	}
 
 	return storage.SearchFiles(db, query)
 }
