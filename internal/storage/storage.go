@@ -7,10 +7,10 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/Vasily-Borzykh/atlas/internal/scanner"
+	"github.com/Vasily-Borzykh/atlas/internal/domain"
 )
 
-func SaveFiles(db *sql.DB, files []scanner.FileInfo) error {
+func SaveFiles(db *sql.DB, files []domain.FileInfo) error {
 	query := `INSERT INTO files (path, extension, size, modified_at)
 	VALUES (?, ?, ?, ?);`
 	tx, err := db.Begin()
@@ -83,7 +83,7 @@ func ClearFiles(db *sql.DB) error {
 	return err
 }
 
-func SearchFiles(db *sql.DB, query string) ([]scanner.FileInfo, error) {
+func SearchFiles(db *sql.DB, query string) ([]domain.FileInfo, error) {
 	sqlQuery := `
 	SELECT path, extension, size, modified_at
 	FROM files
@@ -97,10 +97,10 @@ func SearchFiles(db *sql.DB, query string) ([]scanner.FileInfo, error) {
 	}
 	defer rows.Close()
 
-	files := make([]scanner.FileInfo, 0)
+	files := make([]domain.FileInfo, 0)
 
 	for rows.Next() {
-		var file scanner.FileInfo
+		var file domain.FileInfo
 		var modifiedAtRaw string
 
 		err := rows.Scan(

@@ -5,7 +5,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"time"
+
+	"github.com/Vasily-Borzykh/atlas/internal/domain"
 )
 
 var ignoreDirs = []string{
@@ -17,14 +18,7 @@ var ignoreDirs = []string{
 	"dist",
 }
 
-type FileInfo struct {
-	Path       string
-	Extension  string
-	Size       int64
-	ModifiedAt time.Time
-}
-
-func Scan(rootPath string) ([]FileInfo, error) {
+func Scan(rootPath string) ([]domain.FileInfo, error) {
 	info, err := os.Stat(rootPath)
 	if err != nil {
 		return nil, err
@@ -33,7 +27,7 @@ func Scan(rootPath string) ([]FileInfo, error) {
 	if !info.IsDir() {
 		return nil, fmt.Errorf("not a directory: %s", rootPath)
 	}
-	files := make([]FileInfo, 0)
+	files := make([]domain.FileInfo, 0)
 	err = filepath.WalkDir(rootPath, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -51,7 +45,7 @@ func Scan(rootPath string) ([]FileInfo, error) {
 			return err
 		}
 
-		file := FileInfo{
+		file := domain.FileInfo{
 			Path:       path,
 			Extension:  filepath.Ext(path),
 			Size:       info.Size(),

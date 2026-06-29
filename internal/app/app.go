@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 
+	"github.com/Vasily-Borzykh/atlas/internal/domain"
 	"github.com/Vasily-Borzykh/atlas/internal/scanner"
 	"github.com/Vasily-Borzykh/atlas/internal/storage"
 )
@@ -64,7 +65,7 @@ func IndexProject(dbPath string, projectPath string) (IndexResult, error) {
 	return result, nil
 }
 
-func SearchFiles(dbPath string, query string) ([]scanner.FileInfo, error) {
+func SearchFiles(dbPath string, query string) ([]domain.FileInfo, error) {
 	db, err := openStorage(dbPath)
 	if err != nil {
 		return nil, err
