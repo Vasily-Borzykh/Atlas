@@ -80,6 +80,7 @@ func GetStats(dbPath string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	defer db.Close()
 
 	return storage.CountFiles(db)
 }

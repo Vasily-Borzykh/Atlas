@@ -71,3 +71,35 @@ func TestSearchFiles(t *testing.T) {
 		t.Errorf("expected file extension .go, got %v", foundFiles[0].Extension)
 	}
 }
+
+func TestGetStats(t *testing.T) {
+	root := t.TempDir()
+
+	mainFile := filepath.Join(root, "main.go")
+	err := os.WriteFile(mainFile, []byte("package main"), 0644)
+	if err != nil {
+		t.Fatalf("write main file: %v", err)
+	}
+
+	readMe := filepath.Join(root, "README.md")
+	err = os.WriteFile(readMe, []byte("content"), 0644)
+	if err != nil {
+		t.Fatalf("write readme file: %v", err)
+	}
+
+	dbPath := filepath.Join(t.TempDir(), "test.db")
+
+	_, err = IndexProject(dbPath, root)
+	if err != nil {
+		t.Fatalf("index project: %v", err)
+	}
+
+	count, err := GetStats(dbPath)
+	if err != nil {
+		t.Fatalf("get stats: %v", err)
+	}
+
+	if count != 2 {
+		t.Errorf("expected 2 files, got %d", count)
+	}
+}
