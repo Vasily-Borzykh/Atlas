@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
@@ -9,17 +10,7 @@ import (
 )
 
 func TestSaveClearAndCountFiles(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "test.db")
-	db, err := Open(dbPath)
-	if err != nil {
-		t.Fatalf("open db: %v", err)
-	}
-	defer db.Close()
-
-	err = Init(db)
-	if err != nil {
-		t.Fatal(err)
-	}
+	db := setupTestDB(t)
 
 	files := []scanner.FileInfo{
 		{
@@ -36,7 +27,7 @@ func TestSaveClearAndCountFiles(t *testing.T) {
 		},
 	}
 
-	err = SaveFiles(db, files)
+	err := SaveFiles(db, files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,17 +55,7 @@ func TestSaveClearAndCountFiles(t *testing.T) {
 }
 
 func TestSearchFiles(t *testing.T) {
-	dbPath := filepath.Join(t.TempDir(), "test.db")
-	db, err := Open(dbPath)
-	if err != nil {
-		t.Fatalf("open db: %v", err)
-	}
-	defer db.Close()
-
-	err = Init(db)
-	if err != nil {
-		t.Fatal(err)
-	}
+	db := setupTestDB(t)
 
 	files := []scanner.FileInfo{
 		{
@@ -97,7 +78,7 @@ func TestSearchFiles(t *testing.T) {
 		},
 	}
 
-	err = SaveFiles(db, files)
+	err := SaveFiles(db, files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,4 +95,109 @@ func TestSearchFiles(t *testing.T) {
 	if foundFiles[0].Path != "internal/scanner/scanner.go" {
 		t.Errorf("expected path internal/scanner/scanner.go, got %v", foundFiles[0].Path)
 	}
+}
+
+func TestSearchFilesReturnsEmptyForNoMatches(t *testing.T) {
+	db := setupTestDB(t)
+
+	files := []scanner.FileInfo{
+		{
+			Path:       "internal/scanner/scanner.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "cmd/atlas/main.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "internal/storage/storage.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+	}
+
+	err := SaveFiles(db, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	foundFiles, err := SearchFiles(db, "qwerty")
+	if err != nil {
+		t.Errorf("expected no error, got %v", err)
+	}
+
+	if len(foundFiles) != 0 {
+		t.Errorf("expected 0 file, got %d", len(foundFiles))
+	}
+}
+
+func TestSearchFilesByExtension(t *testing.T) {
+	db := setupTestDB(t)
+
+	files := []scanner.FileInfo{
+		{
+			Path:       "internal/scanner/scanner.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "cmd/atlas/main.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "README.md",
+			Extension:  ".md",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+	}
+
+	err := SaveFiles(db, files)
+	if err != nil {
+		t.Fatalf("save files: %v", err)
+	}
+
+	foundFiles, err := SearchFiles(db, ".go")
+	if err != nil {
+		t.Fatalf("search files: %v", err)
+	}
+
+	if len(foundFiles) != 2 {
+		t.Fatalf("expected 2 files, got %d", len(foundFiles))
+	}
+
+	for _, file := range foundFiles {
+		if file.Extension != ".go" {
+			t.Errorf("expected .go file, got extension %q for path %q", file.Extension, file.Path)
+		}
+	}
+}
+
+func setupTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+
+	dbPath := filepath.Join(t.TempDir(), "test.db")
+	db, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+
+	err = Init(db)
+	if err != nil {
+		t.Fatalf("init db: %v", err)
+	}
+
+	t.Cleanup(func() {
+		db.Close()
+	})
+
+	return db
 }

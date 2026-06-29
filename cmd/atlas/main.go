@@ -1,12 +1,11 @@
 package main
 
 import (
-	"database/sql"
 	"fmt"
 	"os"
+	"strings"
 
-	"github.com/Vasily-Borzykh/atlas/internal/scanner"
-	"github.com/Vasily-Borzykh/atlas/internal/storage"
+	"github.com/Vasily-Borzykh/atlas/internal/app"
 )
 
 func main() {
@@ -34,23 +33,6 @@ func printUsage() {
 	fmt.Println("  atlas search <query>")
 }
 
-func openStorage() (*sql.DB, error) {
-	fmt.Println("Opening db...")
-
-	db, err := storage.Open("atlas.db")
-	if err != nil {
-		return nil, err
-	}
-
-	err = storage.Init(db)
-	if err != nil {
-		db.Close()
-		return nil, err
-	}
-
-	return db, nil
-}
-
 func handleIndex(args []string) {
 	if len(args) != 3 {
 		fmt.Println("Error: index command requires project path")
@@ -59,47 +41,18 @@ func handleIndex(args []string) {
 	}
 
 	projectPath := args[2]
-
 	fmt.Println("Indexing project:", projectPath)
 
-	db, err := openStorage()
-	if err != nil {
-		fmt.Println("Error:", err)
-		return
-	}
-	defer db.Close()
-
-	fmt.Println("Scanning files...")
-
-	files, err := scanner.Scan(projectPath)
+	result, err := app.IndexProject("atlas.db", projectPath)
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
 	}
 
-	err = storage.ClearFiles(db)
-	if err != nil {
-		fmt.Println("Error:", err)
-		return
-	}
+	fmt.Println("Files found:", result.FilesFound)
+	fmt.Println("Files saved:", result.FilesSaved)
+	fmt.Println("Files in database:", result.FilesInDatabase)
 
-	fmt.Println("Files found:", len(files))
-
-	err = storage.SaveFiles(db, files)
-	if err != nil {
-		fmt.Println("Error:", err)
-		return
-	}
-
-	fmt.Println("Files saved:", len(files))
-
-	totalFiles, err := storage.CountFiles(db)
-	if err != nil {
-		fmt.Println("Error:", err)
-		return
-	}
-
-	fmt.Println("Files in database:", totalFiles)
 }
 
 func handleSearch(args []string) {
@@ -109,23 +62,24 @@ func handleSearch(args []string) {
 		return
 	}
 
-	db, err := openStorage()
-	if err != nil {
-		fmt.Println("Error:", err)
+	query := strings.TrimSpace(args[2])
+	if query == "" {
+		fmt.Println("Error: search query cannot be empty")
 		return
 	}
-	defer db.Close()
-
-	query := args[2]
 	fmt.Println("Searching files:", query)
 
-	foundFiles, err := storage.SearchFiles(db, query)
+	foundFiles, err := app.SearchFiles("atlas.db", query)
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
 	}
 
 	fmt.Println("Found files:", len(foundFiles))
+	if len(foundFiles) == 0 {
+		fmt.Println("No files found")
+		return
+	}
 	for _, file := range foundFiles {
 		fmt.Println("-", file.Path)
 	}
