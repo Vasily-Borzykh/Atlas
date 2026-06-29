@@ -82,3 +82,48 @@ func ClearFiles(db *sql.DB) error {
 	_, err := db.Exec(query)
 	return err
 }
+
+func SearchFiles(db *sql.DB, query string) ([]scanner.FileInfo, error) {
+	sqlQuery := `
+	SELECT path, extension, size, modified_at
+	FROM files
+	WHERE path LIKE ? OR extension LIKE ?
+	ORDER BY path;
+	`
+	pattern := "%" + query + "%"
+	rows, err := db.Query(sqlQuery, pattern, pattern)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	files := make([]scanner.FileInfo, 0)
+
+	for rows.Next() {
+		var file scanner.FileInfo
+		var modifiedAtRaw string
+
+		err := rows.Scan(
+			&file.Path,
+			&file.Extension,
+			&file.Size,
+			&modifiedAtRaw,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		file.ModifiedAt, err = time.Parse(time.RFC3339, modifiedAtRaw)
+		if err != nil {
+			return nil, err
+		}
+
+		files = append(files, file)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return files, nil
+}

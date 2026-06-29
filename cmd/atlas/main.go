@@ -76,6 +76,41 @@ func main() {
 
 		fmt.Println("Files in database:", totalFiles)
 
+	case "search":
+		if len(os.Args) != 3 {
+			fmt.Println("Error: search command requires query")
+			printUsage()
+			return
+		}
+
+		fmt.Println("Opening db...")
+
+		db, err := storage.Open("atlas.db")
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+		defer db.Close()
+
+		err = storage.Init(db)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
+		query := os.Args[2]
+		fmt.Println("Searching files:", query)
+
+		foundFiles, err := storage.SearchFiles(db, query)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
+		fmt.Println("Found files:", len(foundFiles))
+		for _, file := range foundFiles {
+			fmt.Println("-", file.Path)
+		}
 	default:
 		fmt.Println("Unknown command:", command)
 		printUsage()
