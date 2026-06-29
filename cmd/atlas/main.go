@@ -83,7 +83,12 @@ func handleSearch(args []string) {
 		return
 	}
 	for _, file := range foundFiles {
-		fmt.Println("-", file.Path)
+		fmt.Printf("- %s | ext: %s | size: %d bytes | modified: %s\n",
+			file.Path,
+			file.Extension,
+			file.Size,
+			file.ModifiedAt.Format("2006-01-02 15:04:05"),
+		)
 	}
 }
 
