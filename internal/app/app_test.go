@@ -33,3 +33,41 @@ func TestIndexProject(t *testing.T) {
 		t.Errorf("expected 1 file in database, got %d", result.FilesInDatabase)
 	}
 }
+
+func TestSearchFiles(t *testing.T) {
+	root := t.TempDir()
+	mainFile := filepath.Join(root, "main.go")
+	err := os.WriteFile(mainFile, []byte("package main"), 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readMe := filepath.Join(root, "README.md")
+	err = os.WriteFile(readMe, []byte("content"), 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dbPath := filepath.Join(t.TempDir(), "test.db")
+
+	_, err = IndexProject(dbPath, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	foundFiles, err := SearchFiles(dbPath, ".go")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(foundFiles) != 1 {
+		t.Fatalf("expected 1 file, got %d", len(foundFiles))
+	}
+
+	if foundFiles[0].Extension != ".go" {
+		t.Errorf("expected path %q, got %q", mainFile, foundFiles[0].Path)
+	}
+
+	if foundFiles[0].Extension != ".go" {
+		t.Errorf("expected file extension .go, got %v", foundFiles[0].Extension)
+	}
+}
