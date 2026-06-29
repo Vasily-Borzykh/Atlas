@@ -39,36 +39,44 @@ func TestSearchFiles(t *testing.T) {
 	mainFile := filepath.Join(root, "main.go")
 	err := os.WriteFile(mainFile, []byte("package main"), 0644)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("write main file: %v", err)
 	}
 	readMe := filepath.Join(root, "README.md")
 	err = os.WriteFile(readMe, []byte("content"), 0644)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("write readme file: %v", err)
 	}
 
 	dbPath := filepath.Join(t.TempDir(), "test.db")
 
 	_, err = IndexProject(dbPath, root)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("index project: %v", err)
 	}
 
 	foundFiles, err := SearchFiles(dbPath, ".go")
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("search files: %v", err)
 	}
 
 	if len(foundFiles) != 1 {
 		t.Fatalf("expected 1 file, got %d", len(foundFiles))
 	}
 
-	if foundFiles[0].Extension != ".go" {
+	if foundFiles[0].Path != mainFile {
 		t.Errorf("expected path %q, got %q", mainFile, foundFiles[0].Path)
 	}
 
 	if foundFiles[0].Extension != ".go" {
-		t.Errorf("expected file extension .go, got %v", foundFiles[0].Extension)
+		t.Errorf("expected file extension .go, got %q", foundFiles[0].Extension)
+	}
+
+	if foundFiles[0].Size == 0 {
+		t.Errorf("expected file size greater than 0")
+	}
+
+	if foundFiles[0].ModifiedAt.IsZero() {
+		t.Errorf("expected modified_at to be set")
 	}
 }
 
