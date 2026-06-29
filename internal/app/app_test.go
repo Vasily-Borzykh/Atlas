@@ -1,0 +1,35 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestIndexProject(t *testing.T) {
+	root := t.TempDir()
+	mainFile := filepath.Join(root, "main.go")
+	err := os.WriteFile(mainFile, []byte("package main"), 0644)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dbPath := filepath.Join(t.TempDir(), "test.db")
+
+	result, err := IndexProject(dbPath, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if result.FilesFound != 1 {
+		t.Errorf("expected 1 found file, got %d", result.FilesFound)
+	}
+
+	if result.FilesSaved != 1 {
+		t.Errorf("expected 1 saved file, got %d", result.FilesSaved)
+	}
+
+	if result.FilesInDatabase != 1 {
+		t.Errorf("expected 1 file in database, got %d", result.FilesInDatabase)
+	}
+}
