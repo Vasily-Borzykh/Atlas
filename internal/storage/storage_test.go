@@ -136,6 +136,37 @@ func TestSearchFilesReturnsEmptyForNoMatches(t *testing.T) {
 	}
 }
 
+func TestSearchFilesIsCaseInsensitive(t *testing.T) {
+	db := setupTestDB(t)
+
+	files := []domain.FileInfo{
+		{
+			Path:       "internal/scanner/scanner.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+	}
+
+	err := SaveFiles(db, files)
+	if err != nil {
+		t.Fatalf("save files: %v", err)
+	}
+
+	foundFiles, err := SearchFiles(db, "SCANNER")
+	if err != nil {
+		t.Fatalf("search files: %v", err)
+	}
+
+	if len(foundFiles) != 1 {
+		t.Fatalf("expected 1 file, got %d", len(foundFiles))
+	}
+
+	if foundFiles[0].Path != "internal/scanner/scanner.go" {
+		t.Errorf("expected scanner file, got %q", foundFiles[0].Path)
+	}
+}
+
 func TestSearchFilesByExtension(t *testing.T) {
 	db := setupTestDB(t)
 
