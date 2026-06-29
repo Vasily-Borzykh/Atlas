@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"strings"
+
 	_ "modernc.org/sqlite"
 
 	"github.com/Vasily-Borzykh/atlas/internal/domain"
@@ -95,10 +97,10 @@ func SearchFiles(db *sql.DB, query string) ([]domain.FileInfo, error) {
 	sqlQuery := `
 	SELECT path, extension, size, modified_at
 	FROM files
-	WHERE path LIKE ? OR extension LIKE ?
+	WHERE LOWER(path) LIKE ? OR LOWER(extension) LIKE ?
 	ORDER BY path;
 	`
-	pattern := "%" + query + "%"
+	pattern := "%" + strings.ToLower(query) + "%"
 	rows, err := db.Query(sqlQuery, pattern, pattern)
 	if err != nil {
 		return nil, fmt.Errorf("query files: %w", err)
