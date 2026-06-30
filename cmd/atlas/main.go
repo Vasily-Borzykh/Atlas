@@ -42,9 +42,9 @@ func main() {
 
 func printUsage() {
 	fmt.Println("Usage:")
-	fmt.Println("  atlas index <project-path>")
-	fmt.Println("  atlas search <query>")
-	fmt.Println("  atlas stats")
+	fmt.Println("  atlas [--db <path>] index <project-path>")
+	fmt.Println("  atlas [--db <path>] search <query>")
+	fmt.Println("  atlas [--db <path>] stats")
 }
 
 func handleIndex(args []string, dbPath string) {
