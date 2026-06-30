@@ -233,3 +233,64 @@ func setupTestDB(t *testing.T) *sql.DB {
 
 	return db
 }
+
+func TestCountFilesByExtension(t *testing.T) {
+	db := setupTestDB(t)
+
+	files := []domain.FileInfo{
+		{
+			Path:       "internal/scanner/scanner.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "cmd/atlas/main.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "README.md",
+			Extension:  ".md",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+	}
+
+	err := SaveFiles(db, files)
+	if err != nil {
+		t.Fatalf("save files: %v", err)
+	}
+
+	stats, err := CountFilesByExtension(db)
+	if err != nil {
+		t.Fatalf("count files by extension: %v", err)
+	}
+
+	if len(stats) != 2 {
+		t.Fatalf("expected 2 extensions, got %d", len(stats))
+	}
+
+	countsByExtension := make(map[string]int)
+
+	for _, stat := range stats {
+		countsByExtension[stat.Extension] = stat.Count
+	}
+
+	if countsByExtension[".go"] != 2 {
+		t.Errorf("expected 2 .go files, got %d", countsByExtension[".go"])
+	}
+
+	if countsByExtension[".md"] != 1 {
+		t.Errorf("expected 1 .md file, got %d", countsByExtension[".md"])
+	}
+
+	if stats[0].Extension != ".go" {
+		t.Errorf("expected first extension .go, got %q", stats[0].Extension)
+	}
+
+	if stats[0].Count != 2 {
+		t.Errorf("expected first extension count 2, got %d", stats[0].Count)
+	}
+}
