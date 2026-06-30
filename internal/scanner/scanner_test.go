@@ -257,3 +257,33 @@ func TestScanReturnsRelativePaths(t *testing.T) {
 		t.Errorf("expected relative path %q, got absolute path %q", expectedPath, file.Path)
 	}
 }
+
+func TestScanWithOptionsSkipsExtraIgnoredFiles(t *testing.T) {
+	root := t.TempDir()
+
+	mainFile := filepath.Join(root, "main.go")
+	err := os.WriteFile(mainFile, []byte("content"), 0644)
+	if err != nil {
+		t.Fatal("write scanner file:", err)
+	}
+
+	dbFile := filepath.Join(root, "custom.db")
+	err = os.WriteFile(dbFile, []byte("content"), 0644)
+	if err != nil {
+		t.Fatal("write db file:", err)
+	}
+
+	files, err := ScanWithOptions(root, ScanOptions{ExtraIgnoredFiles: []string{"custom.db"}})
+	if err != nil {
+		t.Fatal("scan files:", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 file, got %d", len(files))
+	}
+
+	expectedPath := filepath.Base(mainFile)
+	if files[0].Path != expectedPath {
+		t.Fatalf("expected path %q, got %q", expectedPath, files[0].Path)
+	}
+}
