@@ -18,6 +18,10 @@ var ignoreDirs = []string{
 	"dist",
 }
 
+var ignoreFiles = []string{
+	"atlas.db",
+}
+
 func Scan(rootPath string) ([]domain.FileInfo, error) {
 	info, err := os.Stat(rootPath)
 	if err != nil {
@@ -37,6 +41,10 @@ func Scan(rootPath string) ([]domain.FileInfo, error) {
 			if skipDir(d.Name()) {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+
+		if skipFile(d.Name()) {
 			return nil
 		}
 
@@ -64,6 +72,15 @@ func Scan(rootPath string) ([]domain.FileInfo, error) {
 
 func skipDir(name string) bool {
 	for _, item := range ignoreDirs {
+		if name == item {
+			return true
+		}
+	}
+	return false
+}
+
+func skipFile(name string) bool {
+	for _, item := range ignoreFiles {
 		if name == item {
 			return true
 		}

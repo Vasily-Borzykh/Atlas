@@ -117,3 +117,33 @@ func TestScanReturnsErrorForFilePath(t *testing.T) {
 		t.Fatal("expected error, got nil")
 	}
 }
+
+func TestScanSkipsIgnoredFiles(t *testing.T) {
+	root := t.TempDir()
+	mainFile := filepath.Join(root, "main.go")
+	err := os.WriteFile(mainFile, []byte("content"), 0644)
+	if err != nil {
+		t.Fatal("write main file:", err)
+	}
+
+	ignoreFile := filepath.Join(root, "atlas.db")
+	err = os.WriteFile(ignoreFile, []byte("content"), 0644)
+	if err != nil {
+		t.Fatal("write ignored file:", err)
+	}
+
+	files, err := Scan(root)
+	if err != nil {
+		t.Fatal("scan project:", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 file, got %d", len(files))
+	}
+
+	file := files[0]
+
+	if file.Path != mainFile {
+		t.Errorf("expected path %q, got %q", mainFile, file.Path)
+	}
+}

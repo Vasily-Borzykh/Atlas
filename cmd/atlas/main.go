@@ -112,6 +112,10 @@ func handleStats(args []string) {
 
 	fmt.Println("Extensions:")
 	for _, stat := range stats.Extensions {
-		fmt.Printf("- %s: %d\n", stat.Extension, stat.Count)
+		if stat.Extension == "" {
+			fmt.Printf("- [no extension]: %d\n", stat.Count)
+		} else {
+			fmt.Printf("- %s: %d\n", stat.Extension, stat.Count)
+		}
 	}
 }
