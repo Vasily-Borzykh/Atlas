@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/Vasily-Borzykh/atlas/internal/domain"
 )
@@ -55,7 +56,7 @@ func Scan(rootPath string) ([]domain.FileInfo, error) {
 
 		file := domain.FileInfo{
 			Path:       path,
-			Extension:  filepath.Ext(path),
+			Extension:  detectExtension(d.Name()),
 			Size:       info.Size(),
 			ModifiedAt: info.ModTime(),
 		}
@@ -86,4 +87,11 @@ func skipFile(name string) bool {
 		}
 	}
 	return false
+}
+
+func detectExtension(fileName string) string {
+	if strings.HasPrefix(fileName, ".") && strings.Count(fileName, ".") == 1 {
+		return ""
+	}
+	return filepath.Ext(fileName)
 }

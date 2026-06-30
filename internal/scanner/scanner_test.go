@@ -147,3 +147,77 @@ func TestScanSkipsIgnoredFiles(t *testing.T) {
 		t.Errorf("expected path %q, got %q", mainFile, file.Path)
 	}
 }
+
+func TestScanDetectExtension(t *testing.T) {
+	root := t.TempDir()
+
+	dotFile := filepath.Join(root, ".gitignore")
+	err := os.WriteFile(dotFile, []byte("content"), 0644)
+	if err != nil {
+		t.Fatal("write dotFile file:", err)
+	}
+
+	files, err := Scan(root)
+	if err != nil {
+		t.Fatal("scan project:", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 file, got %d", len(files))
+	}
+
+	file := files[0]
+
+	if file.Extension != "" {
+		t.Errorf("expected path %v, got %q", "", file.Extension)
+	}
+}
+
+func TestDetectExtension(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{
+			input:    ".git",
+			expected: "",
+		},
+		{
+			input:    "main.go",
+			expected: ".go",
+		},
+		{
+			input:    "README.md",
+			expected: ".md",
+		},
+		{
+			input:    ".gitattributes",
+			expected: "",
+		},
+		{
+			input:    "Dockerfile",
+			expected: "",
+		},
+		{
+			input:    "go.mod",
+			expected: ".mod",
+		},
+		{
+			input:    ".config.json",
+			expected: ".json",
+		},
+		{
+			input:    "archive.tar.gz",
+			expected: ".gz",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			outputExt := detectExtension(tt.input)
+			if outputExt != tt.expected {
+				t.Errorf("expected for file %q extension %q, got %q", tt.input, tt.expected, outputExt)
+			}
+		})
+	}
+}
