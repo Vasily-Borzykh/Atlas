@@ -110,4 +110,25 @@ func TestGetStats(t *testing.T) {
 	if stats.FilesInDatabase != 2 {
 		t.Errorf("expected 2 files, got %d", stats.FilesInDatabase)
 	}
+
+	if stats.TotalSize <= 0 {
+		t.Errorf("expected total file size > 0, got %d", stats.TotalSize)
+	}
+
+	if len(stats.Extensions) != 2 {
+		t.Fatalf("expected 2 extension stats, got %d", len(stats.Extensions))
+	}
+
+	countsByExtension := make(map[string]int)
+	for _, stat := range stats.Extensions {
+		countsByExtension[stat.Extension] = stat.Count
+	}
+
+	if countsByExtension[".go"] != 1 {
+		t.Errorf("expected 1 .go file, got %d", countsByExtension[".go"])
+	}
+
+	if countsByExtension[".md"] != 1 {
+		t.Errorf("expected 1 .md file, got %d", countsByExtension[".md"])
+	}
 }

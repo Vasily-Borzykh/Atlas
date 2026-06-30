@@ -170,3 +170,19 @@ func CountFilesByExtension(db *sql.DB) ([]domain.ExtensionStat, error) {
 
 	return stats, nil
 }
+
+func CountTotalFileSize(db *sql.DB) (int64, error) {
+	query := `
+	SELECT COALESCE(SUM(size), 0) FROM files;
+	`
+
+	row := db.QueryRow(query)
+
+	var totalSize int64
+	err := row.Scan(&totalSize)
+	if err != nil {
+		return 0, fmt.Errorf("count total file size: %w", err)
+	}
+
+	return totalSize, nil
+}

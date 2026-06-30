@@ -294,3 +294,55 @@ func TestCountFilesByExtension(t *testing.T) {
 		t.Errorf("expected first extension count 2, got %d", stats[0].Count)
 	}
 }
+
+func TestCountTotalFileSize(t *testing.T) {
+	db := setupTestDB(t)
+
+	files := []domain.FileInfo{
+		{
+			Path:       "internal/scanner/scanner.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "cmd/atlas/main.go",
+			Extension:  ".go",
+			Size:       70,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "README.md",
+			Extension:  ".md",
+			Size:       30,
+			ModifiedAt: time.Now(),
+		},
+	}
+
+	err := SaveFiles(db, files)
+	if err != nil {
+		t.Fatalf("save files: %v", err)
+	}
+
+	totalSize, err := CountTotalFileSize(db)
+	if err != nil {
+		t.Fatalf("count total file size: %v", err)
+	}
+
+	if totalSize != 200 {
+		t.Errorf("expected total file size %d, got %d", 200, totalSize)
+	}
+}
+
+func TestCountTotalFileSizeReturnsZeroForEmptyDatabase(t *testing.T) {
+	db := setupTestDB(t)
+
+	totalSize, err := CountTotalFileSize(db)
+	if err != nil {
+		t.Fatalf("count total file size: %v", err)
+	}
+
+	if totalSize != 0 {
+		t.Errorf("expected total file size %d, got %d", 0, totalSize)
+	}
+}

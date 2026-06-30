@@ -106,7 +106,9 @@ func handleStats(args []string) {
 
 	fmt.Println("Files in database:", stats.FilesInDatabase)
 
-	if stats.FilesInDatabase == 0 {
+	fmt.Println("Total size:", formatFileSize(stats.TotalSize))
+
+	if len(stats.Extensions) == 0 {
 		return
 	}
 
@@ -117,5 +119,16 @@ func handleStats(args []string) {
 		} else {
 			fmt.Printf("- %s: %d\n", stat.Extension, stat.Count)
 		}
+	}
+}
+
+func formatFileSize(size int64) string {
+	floatSize := float64(size)
+	if floatSize < 1024 {
+		return fmt.Sprintf("%d bytes", size)
+	} else if floatSize < 1024*1024 {
+		return fmt.Sprintf("%.1f KB", floatSize/1024)
+	} else {
+		return fmt.Sprintf("%.1f MB", floatSize/1024/1024)
 	}
 }

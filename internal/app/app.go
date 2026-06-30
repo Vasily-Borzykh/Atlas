@@ -17,6 +17,7 @@ type IndexResult struct {
 type StatsResult struct {
 	FilesInDatabase int
 	Extensions      []domain.ExtensionStat
+	TotalSize       int64
 }
 
 func openStorage(dbPath string) (*sql.DB, error) {
@@ -97,8 +98,14 @@ func GetStats(dbPath string) (StatsResult, error) {
 		return StatsResult{}, err
 	}
 
+	totalSize, err := storage.CountTotalFileSize(db)
+	if err != nil {
+		return StatsResult{}, err
+	}
+
 	return StatsResult{
 		FilesInDatabase: totalFiles,
 		Extensions:      extensions,
+		TotalSize:       totalSize,
 	}, nil
 }
