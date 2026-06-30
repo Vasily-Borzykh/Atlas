@@ -14,6 +14,11 @@ type IndexResult struct {
 	FilesInDatabase int
 }
 
+type StatsResult struct {
+	FilesInDatabase int
+	Extensions      []domain.ExtensionStat
+}
+
 func openStorage(dbPath string) (*sql.DB, error) {
 	db, err := storage.Open(dbPath)
 	if err != nil {
@@ -75,12 +80,25 @@ func SearchFiles(dbPath string, query string) ([]domain.FileInfo, error) {
 	return storage.SearchFiles(db, query)
 }
 
-func GetStats(dbPath string) (int, error) {
+func GetStats(dbPath string) (StatsResult, error) {
 	db, err := openStorage(dbPath)
 	if err != nil {
-		return 0, err
+		return StatsResult{}, err
 	}
 	defer db.Close()
 
-	return storage.CountFiles(db)
+	totalFiles, err := storage.CountFiles(db)
+	if err != nil {
+		return StatsResult{}, err
+	}
+
+	extensions, err := storage.CountFilesByExtension(db)
+	if err != nil {
+		return StatsResult{}, err
+	}
+
+	return StatsResult{
+		FilesInDatabase: totalFiles,
+		Extensions:      extensions,
+	}, nil
 }

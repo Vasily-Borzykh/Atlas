@@ -102,12 +102,12 @@ func TestGetStats(t *testing.T) {
 		t.Fatalf("index project: %v", err)
 	}
 
-	count, err := GetStats(dbPath)
+	stats, err := GetStats(dbPath)
 	if err != nil {
 		t.Fatalf("get stats: %v", err)
 	}
 
-	if count != 2 {
-		t.Errorf("expected 2 files, got %d", count)
+	if stats.FilesInDatabase != 2 {
+		t.Errorf("expected 2 files, got %d", stats.FilesInDatabase)
 	}
 }

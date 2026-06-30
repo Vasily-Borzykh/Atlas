@@ -13,7 +13,6 @@ func main() {
 		printUsage()
 		return
 	}
-
 	command := os.Args[1]
 
 	switch command {
@@ -99,11 +98,20 @@ func handleStats(args []string) {
 		return
 	}
 
-	count, err := app.GetStats("atlas.db")
+	stats, err := app.GetStats("atlas.db")
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
 	}
 
-	fmt.Println("Files in database:", count)
+	fmt.Println("Files in database:", stats.FilesInDatabase)
+
+	if stats.FilesInDatabase == 0 {
+		return
+	}
+
+	fmt.Println("Extensions:")
+	for _, stat := range stats.Extensions {
+		fmt.Printf("- %s: %d\n", stat.Extension, stat.Count)
+	}
 }

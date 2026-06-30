@@ -137,3 +137,36 @@ func SearchFiles(db *sql.DB, query string) ([]domain.FileInfo, error) {
 
 	return files, nil
 }
+
+func CountFilesByExtension(db *sql.DB) ([]domain.ExtensionStat, error) {
+	query := `
+	SELECT extension, COUNT(*) FROM files
+	GROUP BY extension
+	ORDER BY COUNT(*) DESC, extension ASC;
+	`
+
+	rows, err := db.Query(query)
+	if err != nil {
+		return nil, fmt.Errorf("count files by extension: %w", err)
+	}
+	defer rows.Close()
+
+	stats := make([]domain.ExtensionStat, 0)
+
+	for rows.Next() {
+		var stat domain.ExtensionStat
+
+		err := rows.Scan(&stat.Extension, &stat.Count)
+		if err != nil {
+			return nil, fmt.Errorf("scan extension stat row: %w", err)
+		}
+
+		stats = append(stats, stat)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate extension stat rows: %w", err)
+	}
+
+	return stats, nil
+}
