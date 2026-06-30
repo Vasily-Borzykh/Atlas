@@ -132,3 +132,55 @@ func TestGetStats(t *testing.T) {
 		t.Errorf("expected 1 .md file, got %d", countsByExtension[".md"])
 	}
 }
+
+func TestIndexProjectSkipsDatabaseFile(t *testing.T) {
+	root := t.TempDir()
+
+	mainFile := filepath.Join(root, "main.go")
+	err := os.WriteFile(mainFile, []byte("package main"), 0644)
+	if err != nil {
+		t.Fatalf("write main file: %v", err)
+	}
+
+	dbFile := filepath.Join(root, "custom.db")
+
+	result, err := IndexProject(dbFile, root)
+	if err != nil {
+		t.Fatal("index project:", err)
+	}
+
+	if result.FilesFound != 1 {
+		t.Fatalf("expected 1 file found, got %d", result.FilesFound)
+	}
+
+	if result.FilesSaved != 1 {
+		t.Fatalf("expected 1 file saved, got %d", result.FilesSaved)
+	}
+
+	if result.FilesInDatabase != 1 {
+		t.Fatalf("expected 1 file in database, got %d", result.FilesInDatabase)
+	}
+
+	files, err := SearchFiles(dbFile, ".db")
+	if err != nil {
+		t.Fatal("search db files:", err)
+	}
+
+	if len(files) != 0 {
+		t.Fatalf("expected 0 files, got %d:", len(files))
+	}
+
+	files, err = SearchFiles(dbFile, ".go")
+	if err != nil {
+		t.Fatal("search go files:", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 file, got %d", len(files))
+	}
+
+	expectedPath := filepath.Base(mainFile)
+	if files[0].Path != expectedPath {
+		t.Errorf("expected path %q, got %q", expectedPath, files[0].Path)
+	}
+}
