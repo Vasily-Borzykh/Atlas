@@ -25,7 +25,7 @@ func TestFormatFileSize(t *testing.T) {
 		},
 		{
 			input:    1,
-			expected: "1 bytes",
+			expected: "1 byte",
 		},
 	}
 
@@ -34,6 +34,35 @@ func TestFormatFileSize(t *testing.T) {
 			actual := formatFileSize(tt.input)
 			if actual != tt.expected {
 				t.Errorf("expected formatted size for %d to be %q, got %q", tt.input, tt.expected, actual)
+			}
+		})
+	}
+}
+
+func TestFormatExtension(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{
+			input:    "",
+			expected: "[no extension]",
+		},
+		{
+			input:    ".go",
+			expected: ".go",
+		},
+		{
+			input:    ".md",
+			expected: ".md",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			actual := formatExtension(tt.input)
+			if actual != tt.expected {
+				t.Errorf("expected formatted extension for %q to be %q, got %q", tt.input, tt.expected, actual)
 			}
 		})
 	}

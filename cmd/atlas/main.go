@@ -32,6 +32,7 @@ func printUsage() {
 	fmt.Println("Usage:")
 	fmt.Println("  atlas index <project-path>")
 	fmt.Println("  atlas search <query>")
+	fmt.Println("  atlas stats")
 }
 
 func handleIndex(args []string) {
@@ -82,10 +83,10 @@ func handleSearch(args []string) {
 		return
 	}
 	for _, file := range foundFiles {
-		fmt.Printf("- %s | ext: %s | size: %d bytes | modified: %s\n",
+		fmt.Printf("- %s | ext: %s | size: %v | modified: %s\n",
 			file.Path,
-			file.Extension,
-			file.Size,
+			formatExtension(file.Extension),
+			formatFileSize(file.Size),
 			file.ModifiedAt.Format("2006-01-02 15:04:05"),
 		)
 	}
@@ -114,21 +115,27 @@ func handleStats(args []string) {
 
 	fmt.Println("Extensions:")
 	for _, stat := range stats.Extensions {
-		if stat.Extension == "" {
-			fmt.Printf("- [no extension]: %d\n", stat.Count)
-		} else {
-			fmt.Printf("- %s: %d\n", stat.Extension, stat.Count)
-		}
+		formatExt := formatExtension(stat.Extension)
+		fmt.Printf("- %s: %d\n", formatExt, stat.Count)
 	}
 }
 
 func formatFileSize(size int64) string {
 	floatSize := float64(size)
-	if floatSize < 1024 {
+	if size < 1024 {
+		if size == 1 {
+			return fmt.Sprintf("%d byte", size)
+		}
 		return fmt.Sprintf("%d bytes", size)
-	} else if floatSize < 1024*1024 {
+	} else if size < 1024*1024 {
 		return fmt.Sprintf("%.1f KB", floatSize/1024)
-	} else {
-		return fmt.Sprintf("%.1f MB", floatSize/1024/1024)
 	}
+	return fmt.Sprintf("%.1f MB", floatSize/1024/1024)
+}
+
+func formatExtension(extension string) string {
+	if extension == "" {
+		return "[no extension]"
+	}
+	return extension
 }
