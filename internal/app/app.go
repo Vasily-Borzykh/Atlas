@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"path/filepath"
 
 	"github.com/Vasily-Borzykh/atlas/internal/domain"
 	"github.com/Vasily-Borzykh/atlas/internal/scanner"
@@ -42,7 +43,10 @@ func IndexProject(dbPath string, projectPath string) (IndexResult, error) {
 	}
 	defer db.Close()
 
-	files, err := scanner.Scan(projectPath)
+	dbFileName := filepath.Base(dbPath)
+
+	files, err := scanner.ScanWithOptions(projectPath, scanner.ScanOptions{
+		ExtraIgnoredFiles: []string{dbFileName}})
 	if err != nil {
 		return IndexResult{}, err
 	}

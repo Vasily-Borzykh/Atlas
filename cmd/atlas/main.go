@@ -8,20 +8,32 @@ import (
 	"github.com/Vasily-Borzykh/atlas/internal/app"
 )
 
+type CLIConfig struct {
+	DBPath string
+}
+
+const defaultDBPath = "atlas.db"
+
 func main() {
-	if len(os.Args) < 2 {
+	config, commandArgs, err := parseCLIConfig(os.Args)
+	if err != nil {
+		fmt.Println("Error:", err)
 		printUsage()
 		return
 	}
-	command := os.Args[1]
+	if len(commandArgs) < 2 {
+		printUsage()
+		return
+	}
+	command := commandArgs[1]
 
 	switch command {
 	case "index":
-		handleIndex(os.Args)
+		handleIndex(commandArgs, config.DBPath)
 	case "search":
-		handleSearch(os.Args)
+		handleSearch(commandArgs, config.DBPath)
 	case "stats":
-		handleStats(os.Args)
+		handleStats(commandArgs, config.DBPath)
 	default:
 		fmt.Println("Unknown command:", command)
 		printUsage()
@@ -35,7 +47,7 @@ func printUsage() {
 	fmt.Println("  atlas stats")
 }
 
-func handleIndex(args []string) {
+func handleIndex(args []string, dbPath string) {
 	if len(args) != 3 {
 		fmt.Println("Error: index command requires project path")
 		printUsage()
@@ -45,7 +57,7 @@ func handleIndex(args []string) {
 	projectPath := args[2]
 	fmt.Println("Indexing project:", projectPath)
 
-	result, err := app.IndexProject("atlas.db", projectPath)
+	result, err := app.IndexProject(dbPath, projectPath)
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
@@ -57,7 +69,7 @@ func handleIndex(args []string) {
 
 }
 
-func handleSearch(args []string) {
+func handleSearch(args []string, dbPath string) {
 	if len(args) != 3 {
 		fmt.Println("Error: search command requires query")
 		printUsage()
@@ -71,7 +83,7 @@ func handleSearch(args []string) {
 	}
 	fmt.Println("Searching files:", query)
 
-	foundFiles, err := app.SearchFiles("atlas.db", query)
+	foundFiles, err := app.SearchFiles(dbPath, query)
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
@@ -92,14 +104,14 @@ func handleSearch(args []string) {
 	}
 }
 
-func handleStats(args []string) {
+func handleStats(args []string, dbPath string) {
 	if len(args) != 2 {
 		fmt.Println("Error: stats command does not accept arguments")
 		printUsage()
 		return
 	}
 
-	stats, err := app.GetStats("atlas.db")
+	stats, err := app.GetStats(dbPath)
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
@@ -138,4 +150,23 @@ func formatExtension(extension string) string {
 		return "[no extension]"
 	}
 	return extension
+}
+
+func parseCLIConfig(args []string) (CLIConfig, []string, error) {
+	var commandArgs []string
+	config := CLIConfig{DBPath: defaultDBPath}
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--db" {
+			if i+1 >= len(args) {
+				return config, nil, fmt.Errorf("--db requires value")
+			}
+			config.DBPath = args[i+1]
+			i++
+		} else if strings.HasPrefix(args[i], "--") {
+			return config, nil, fmt.Errorf("unknown option %q", args[i])
+		} else {
+			commandArgs = append(commandArgs, args[i])
+		}
+	}
+	return config, commandArgs, nil
 }

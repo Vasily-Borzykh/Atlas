@@ -67,3 +67,69 @@ func TestFormatExtension(t *testing.T) {
 		})
 	}
 }
+
+func TestParseCLIConfigUsesDefaultDBPath(t *testing.T) {
+	args := []string{"atlas", "stats"}
+	config, commandArgs, err := parseCLIConfig(args)
+	if err != nil {
+		t.Fatalf("parse CLI config: %q", err)
+	}
+
+	if config.DBPath != defaultDBPath {
+		t.Errorf("expected db %v, got %v", defaultDBPath, config.DBPath)
+	}
+
+	if len(commandArgs) != 2 {
+		t.Fatalf("expected 2 command args, got: %d", len(commandArgs))
+	}
+
+	if commandArgs[0] != "atlas" {
+		t.Errorf("expected first command arg %q, got %q", "atlas", commandArgs[0])
+	}
+
+	if commandArgs[1] != "stats" {
+		t.Errorf("expected second command arg %q, got %q", "stats", commandArgs[1])
+	}
+}
+
+func TestParseCLIConfigParsesDBPath(t *testing.T) {
+	args := []string{"atlas", "--db", "test.db", "stats"}
+	config, commandArgs, err := parseCLIConfig(args)
+	if err != nil {
+		t.Fatalf("parse CLI config: %v", err)
+	}
+
+	if config.DBPath != "test.db" {
+		t.Errorf("expected db %v, got %v", "test.db", config.DBPath)
+	}
+
+	if len(commandArgs) != 2 {
+		t.Fatalf("expected 2 command args, got: %d", len(commandArgs))
+	}
+
+	if commandArgs[0] != "atlas" {
+		t.Errorf("expected first command arg %q, got %q", "atlas", commandArgs[0])
+	}
+
+	if commandArgs[1] != "stats" {
+		t.Errorf("expected second command arg %q, got %q", "stats", commandArgs[1])
+	}
+}
+
+func TestParseCLIConfigReturnsErrorWhenDBValueMissing(t *testing.T) {
+	var args []string
+	args = append(args, "atlas", "--db")
+	_, _, err := parseCLIConfig(args)
+	if err == nil {
+		t.Fatalf("parse CLI config expected error, got nil")
+	}
+}
+
+func TestParseCLIConfigReturnsErrorForUnknownOption(t *testing.T) {
+	var args []string
+	args = append(args, "atlas", "--unknown")
+	_, _, err := parseCLIConfig(args)
+	if err == nil {
+		t.Fatalf("parse CLI config expected error, got nil")
+	}
+}

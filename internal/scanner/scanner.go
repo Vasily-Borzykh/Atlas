@@ -23,7 +23,45 @@ var ignoreFiles = []string{
 	"atlas.db",
 }
 
+type ScanOptions struct {
+	ExtraIgnoredFiles []string
+}
+
 func Scan(rootPath string) ([]domain.FileInfo, error) {
+	return ScanWithOptions(rootPath, ScanOptions{})
+}
+
+func skipDir(name string) bool {
+	for _, item := range ignoreDirs {
+		if name == item {
+			return true
+		}
+	}
+	return false
+}
+
+func skipFile(name string, options ScanOptions) bool {
+	for _, item := range ignoreFiles {
+		if name == item {
+			return true
+		}
+	}
+	for _, item := range options.ExtraIgnoredFiles {
+		if name == item {
+			return true
+		}
+	}
+	return false
+}
+
+func detectExtension(fileName string) string {
+	if strings.HasPrefix(fileName, ".") && strings.Count(fileName, ".") == 1 {
+		return ""
+	}
+	return filepath.Ext(fileName)
+}
+
+func ScanWithOptions(rootPath string, options ScanOptions) ([]domain.FileInfo, error) {
 	info, err := os.Stat(rootPath)
 	if err != nil {
 		return nil, err
@@ -45,18 +83,18 @@ func Scan(rootPath string) ([]domain.FileInfo, error) {
 			return nil
 		}
 
-		if skipFile(d.Name()) {
+		if skipFile(d.Name(), options) {
 			return nil
 		}
 
 		info, err := d.Info()
 		if err != nil {
-			return fmt.Errorf("make relative path for %q: %w", path, err)
+			return fmt.Errorf("read file info for %q: %w", path, err)
 		}
 
 		relativePath, err := filepath.Rel(rootPath, path)
 		if err != nil {
-			return err
+			return fmt.Errorf("make relative path for %q: %w", path, err)
 		}
 
 		file := domain.FileInfo{
@@ -74,29 +112,4 @@ func Scan(rootPath string) ([]domain.FileInfo, error) {
 	}
 
 	return files, nil
-}
-
-func skipDir(name string) bool {
-	for _, item := range ignoreDirs {
-		if name == item {
-			return true
-		}
-	}
-	return false
-}
-
-func skipFile(name string) bool {
-	for _, item := range ignoreFiles {
-		if name == item {
-			return true
-		}
-	}
-	return false
-}
-
-func detectExtension(fileName string) string {
-	if strings.HasPrefix(fileName, ".") && strings.Count(fileName, ".") == 1 {
-		return ""
-	}
-	return filepath.Ext(fileName)
 }
