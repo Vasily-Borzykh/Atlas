@@ -63,7 +63,7 @@ func TestSearchFiles(t *testing.T) {
 		t.Fatalf("expected 1 file, got %d", len(foundFiles))
 	}
 
-	if foundFiles[0].Path != mainFile {
+	if foundFiles[0].Path != filepath.Base(mainFile) {
 		t.Errorf("expected path %q, got %q", mainFile, foundFiles[0].Path)
 	}
 

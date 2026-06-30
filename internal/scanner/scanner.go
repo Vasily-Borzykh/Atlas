@@ -51,11 +51,16 @@ func Scan(rootPath string) ([]domain.FileInfo, error) {
 
 		info, err := d.Info()
 		if err != nil {
+			return fmt.Errorf("make relative path for %q: %w", path, err)
+		}
+
+		relativePath, err := filepath.Rel(rootPath, path)
+		if err != nil {
 			return err
 		}
 
 		file := domain.FileInfo{
-			Path:       path,
+			Path:       relativePath,
 			Extension:  detectExtension(d.Name()),
 			Size:       info.Size(),
 			ModifiedAt: info.ModTime(),

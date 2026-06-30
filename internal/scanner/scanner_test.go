@@ -79,7 +79,7 @@ func TestScanSkipsIgnoredDirectories(t *testing.T) {
 	}
 
 	file := files[0]
-	if file.Path != mainFile {
+	if file.Path != filepath.Base(mainFile) {
 		t.Errorf("expected path %q, got %q", mainFile, file.Path)
 	}
 	if file.Extension != ".go" {
@@ -143,7 +143,7 @@ func TestScanSkipsIgnoredFiles(t *testing.T) {
 
 	file := files[0]
 
-	if file.Path != mainFile {
+	if file.Path != filepath.Base(mainFile) {
 		t.Errorf("expected path %q, got %q", mainFile, file.Path)
 	}
 }
@@ -219,5 +219,41 @@ func TestDetectExtension(t *testing.T) {
 				t.Errorf("expected for file %q extension %q, got %q", tt.input, tt.expected, outputExt)
 			}
 		})
+	}
+}
+
+func TestScanReturnsRelativePaths(t *testing.T) {
+	root := t.TempDir()
+	expectedPath := filepath.Join("internal", "scanner", "scanner.go")
+
+	scannerDir := filepath.Join(root, "internal", "scanner")
+	err := os.MkdirAll(scannerDir, 0755)
+	if err != nil {
+		t.Fatal("create scanner dir:", err)
+	}
+
+	scannerFile := filepath.Join(scannerDir, "scanner.go")
+	err = os.WriteFile(scannerFile, []byte("content"), 0644)
+	if err != nil {
+		t.Fatal("write scanner file:", err)
+	}
+
+	files, err := Scan(root)
+	if err != nil {
+		t.Fatalf("scan files: %v", err)
+	}
+
+	if len(files) != 1 {
+		t.Fatalf("expected 1 file, got %d", len(files))
+	}
+
+	file := files[0]
+
+	if file.Path != expectedPath {
+		t.Errorf("expected file path %q, got %q", expectedPath, file.Path)
+	}
+
+	if filepath.IsAbs(file.Path) {
+		t.Errorf("expected relative path %q, got absolute path %q", expectedPath, file.Path)
 	}
 }
