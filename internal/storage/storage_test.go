@@ -346,3 +346,76 @@ func TestCountTotalFileSizeReturnsZeroForEmptyDatabase(t *testing.T) {
 		t.Errorf("expected total file size %d, got %d", 0, totalSize)
 	}
 }
+
+func TestListFiles(t *testing.T) {
+	db := setupTestDB(t)
+
+	files := []domain.FileInfo{
+		{
+			Path:       "internal/scanner/scanner.go",
+			Extension:  ".go",
+			Size:       100,
+			ModifiedAt: time.Now(),
+		},
+		{
+			Path:       "cmd/atlas/main.go",
+			Extension:  ".go",
+			Size:       70,
+			ModifiedAt: time.Now(),
+		},
+	}
+
+	err := SaveFiles(db, files)
+	if err != nil {
+		t.Fatalf("save files: %v", err)
+	}
+
+	foundFiles, err := ListFiles(db)
+	if err != nil {
+		t.Fatalf("list files: %v", err)
+	}
+
+	if len(foundFiles) != 2 {
+		t.Fatalf("expected %d files, got %d", len(files), len(foundFiles))
+	}
+
+	filesGot := make(map[string]domain.FileInfo)
+
+	for _, file := range foundFiles {
+		filesGot[file.Path] = file
+	}
+
+	scannerFile, ok := filesGot["internal/scanner/scanner.go"]
+	if !ok {
+		t.Fatalf("expected scanner file to be found")
+	}
+
+	if scannerFile.Extension != ".go" {
+		t.Errorf("expected scanner file extension .go, got %q", scannerFile.Extension)
+	}
+
+	if scannerFile.Size != 100 {
+		t.Errorf("expected scanner file size 100, got %d", scannerFile.Size)
+	}
+
+	if scannerFile.ModifiedAt.IsZero() {
+		t.Errorf("expected scanner file modified_at to be set")
+	}
+
+	mainFile, ok := filesGot["cmd/atlas/main.go"]
+	if !ok {
+		t.Fatalf("expected main file to be found")
+	}
+
+	if mainFile.Extension != ".go" {
+		t.Errorf("expected main file extension .go, got %q", mainFile.Extension)
+	}
+
+	if mainFile.Size != 70 {
+		t.Errorf("expected main file size 70, got %d", mainFile.Size)
+	}
+
+	if mainFile.ModifiedAt.IsZero() {
+		t.Errorf("expected main file modified_at to be set")
+	}
+}

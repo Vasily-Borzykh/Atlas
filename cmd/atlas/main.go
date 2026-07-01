@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Vasily-Borzykh/atlas/internal/app"
+	"github.com/Vasily-Borzykh/atlas/internal/domain"
 )
 
 type CLIConfig struct {
@@ -34,6 +35,8 @@ func main() {
 		handleSearch(commandArgs, config.DBPath)
 	case "stats":
 		handleStats(commandArgs, config.DBPath)
+	case "list":
+		handleList(commandArgs, config.DBPath)
 	default:
 		fmt.Println("Unknown command:", command)
 		printUsage()
@@ -45,6 +48,7 @@ func printUsage() {
 	fmt.Println("  atlas [--db <path>] index <project-path>")
 	fmt.Println("  atlas [--db <path>] search <query>")
 	fmt.Println("  atlas [--db <path>] stats")
+	fmt.Println("  atlas [--db <path>] list")
 }
 
 func handleIndex(args []string, dbPath string) {
@@ -66,7 +70,6 @@ func handleIndex(args []string, dbPath string) {
 	fmt.Println("Files found:", result.FilesFound)
 	fmt.Println("Files saved:", result.FilesSaved)
 	fmt.Println("Files in database:", result.FilesInDatabase)
-
 }
 
 func handleSearch(args []string, dbPath string) {
@@ -94,14 +97,8 @@ func handleSearch(args []string, dbPath string) {
 		fmt.Println("No files found")
 		return
 	}
-	for _, file := range foundFiles {
-		fmt.Printf("- %s | ext: %s | size: %v | modified: %s\n",
-			file.Path,
-			formatExtension(file.Extension),
-			formatFileSize(file.Size),
-			file.ModifiedAt.Format("2006-01-02 15:04:05"),
-		)
-	}
+
+	printFiles(foundFiles)
 }
 
 func handleStats(args []string, dbPath string) {
@@ -169,4 +166,36 @@ func parseCLIConfig(args []string) (CLIConfig, []string, error) {
 		}
 	}
 	return config, commandArgs, nil
+}
+
+func handleList(args []string, dbPath string) {
+	if len(args) != 2 {
+		fmt.Println("Error: list command does not accept arguments")
+		printUsage()
+		return
+	}
+	foundFiles, err := app.ListFiles(dbPath)
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	fmt.Println("Found files:", len(foundFiles))
+	if len(foundFiles) == 0 {
+		fmt.Println("No files found")
+		return
+	}
+
+	printFiles(foundFiles)
+}
+
+func printFiles(files []domain.FileInfo) {
+	for _, file := range files {
+		fmt.Printf("- %s | ext: %s | size: %s | modified: %s\n",
+			file.Path,
+			formatExtension(file.Extension),
+			formatFileSize(file.Size),
+			file.ModifiedAt.Format("2006-01-02 15:04:05"),
+		)
+	}
 }

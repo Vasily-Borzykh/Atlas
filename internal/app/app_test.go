@@ -184,3 +184,49 @@ func TestIndexProjectSkipsDatabaseFile(t *testing.T) {
 		t.Errorf("expected path %q, got %q", expectedPath, files[0].Path)
 	}
 }
+
+func TestListFiles(t *testing.T) {
+	root := t.TempDir()
+
+	mainFile := filepath.Join(root, "main.go")
+	err := os.WriteFile(mainFile, []byte("package main"), 0644)
+	if err != nil {
+		t.Fatalf("write main file: %v", err)
+	}
+
+	readMe := filepath.Join(root, "README.md")
+	err = os.WriteFile(readMe, []byte("package main"), 0644)
+	if err != nil {
+		t.Fatalf("write README file: %v", err)
+	}
+
+	dbFile := filepath.Join(root, "custom.db")
+
+	_, err = IndexProject(dbFile, root)
+	if err != nil {
+		t.Fatalf("index project: %v", err)
+	}
+
+	foundFiles, err := ListFiles(dbFile)
+	if err != nil {
+		t.Fatalf("list files: %v", err)
+	}
+
+	if len(foundFiles) != 2 {
+		t.Fatalf("expected 2 files, got %d", len(foundFiles))
+	}
+
+	filesGot := make(map[string]bool)
+
+	for _, file := range foundFiles {
+		filesGot[file.Path] = true
+	}
+
+	if !filesGot["main.go"] {
+		t.Errorf("expected main.go to be found")
+	}
+
+	if !filesGot["README.md"] {
+		t.Errorf("expected README.md to be found")
+	}
+}

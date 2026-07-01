@@ -87,7 +87,7 @@ func ClearFiles(db *sql.DB) error {
 	query := `DELETE FROM files;`
 	_, err := db.Exec(query)
 	if err != nil {
-		return fmt.Errorf("context: %w", err)
+		return fmt.Errorf("clear files: %w", err)
 	}
 
 	return nil
@@ -107,32 +107,9 @@ func SearchFiles(db *sql.DB, query string) ([]domain.FileInfo, error) {
 	}
 	defer rows.Close()
 
-	files := make([]domain.FileInfo, 0)
-
-	for rows.Next() {
-		var file domain.FileInfo
-		var modifiedAtRaw string
-
-		err := rows.Scan(
-			&file.Path,
-			&file.Extension,
-			&file.Size,
-			&modifiedAtRaw,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("scan file row: %w", err)
-		}
-
-		file.ModifiedAt, err = time.Parse(time.RFC3339, modifiedAtRaw)
-		if err != nil {
-			return nil, fmt.Errorf("parse modified_at for file %q: %w", file.Path, err)
-		}
-
-		files = append(files, file)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate file rows: %w", err)
+	files, err := scanFileRows(rows)
+	if err != nil {
+		return nil, err
 	}
 
 	return files, nil
@@ -185,4 +162,56 @@ func CountTotalFileSize(db *sql.DB) (int64, error) {
 	}
 
 	return totalSize, nil
+}
+
+func ListFiles(db *sql.DB) ([]domain.FileInfo, error) {
+	sqlQuery := `
+	SELECT path, extension, size, modified_at
+	FROM files
+	ORDER BY path;
+	`
+	rows, err := db.Query(sqlQuery)
+	if err != nil {
+		return nil, fmt.Errorf("list files: %w", err)
+	}
+	defer rows.Close()
+
+	files, err := scanFileRows(rows)
+	if err != nil {
+		return nil, err
+	}
+
+	return files, nil
+}
+
+func scanFileRows(rows *sql.Rows) ([]domain.FileInfo, error) {
+	files := make([]domain.FileInfo, 0)
+
+	for rows.Next() {
+		var file domain.FileInfo
+		var modifiedAtRaw string
+
+		err := rows.Scan(
+			&file.Path,
+			&file.Extension,
+			&file.Size,
+			&modifiedAtRaw,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("scan file row: %w", err)
+		}
+
+		file.ModifiedAt, err = time.Parse(time.RFC3339, modifiedAtRaw)
+		if err != nil {
+			return nil, fmt.Errorf("parse modified_at for file %q: %w", file.Path, err)
+		}
+
+		files = append(files, file)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate file rows: %w", err)
+	}
+
+	return files, nil
 }

@@ -113,3 +113,13 @@ func GetStats(dbPath string) (StatsResult, error) {
 		TotalSize:       totalSize,
 	}, nil
 }
+
+func ListFiles(dbPath string) ([]domain.FileInfo, error) {
+	db, err := openStorage(dbPath)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+
+	return storage.ListFiles(db)
+}
